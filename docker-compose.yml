@@ -19,7 +19,7 @@ services:
       - livechat_net
 
   app:
-    image: ghcr.io/webest-asia/webest-ai-livechat:latest
+    image: ghcr.io/webest-group/webest-ai-livechat:latest
     container_name: webest-livechat-app
     restart: unless-stopped
     environment:
