@@ -1,0 +1,70 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: webest-livechat-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - CHAT_DOMAIN=${CHAT_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy_data:/data
+      - ./data/caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - livechat_net
+
+  app:
+    image: ghcr.io/webest-asia/webest-ai-livechat:latest
+    container_name: webest-livechat-app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      - APP_SECRET=${APP_SECRET}
+      - CHAT_DOMAIN=${CHAT_DOMAIN}
+      - LICENSE_KEY=${LICENSE_KEY}
+      - LICENSE_SERVER_URL=${LICENSE_SERVER_URL:-https://webest-license-server.tool-marketing-ads.workers.dev}
+      - LICENSE_PUBLIC_KEY=${LICENSE_PUBLIC_KEY:-MCowBQYDK2VwAyEAsPcFnDYS8oZT6EBazwaPbDY2mIowk4iNe+oTuMysleg=}
+      - CHAT_UPLOAD_RETENTION_DAYS=${CHAT_UPLOAD_RETENTION_DAYS:-60}
+    volumes:
+      - ./data/uploads:/app/data/uploads
+      - ./data/license:/app/data/license
+      - /etc/machine-id:/etc/machine-id:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - livechat_net
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: webest-livechat-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - ./data/pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - livechat_net
+
+networks:
+  livechat_net:
+    driver: bridge

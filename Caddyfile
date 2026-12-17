@@ -1,0 +1,16 @@
+{$CHAT_DOMAIN} {
+    encode zstd gzip
+
+    @widget path /widget.js
+    header @widget {
+        Cache-Control "public, max-age=300, stale-while-revalidate=86400"
+        X-Content-Type-Options "nosniff"
+    }
+
+    @sse path /api/chat/stream /api/chat/events/*
+    reverse_proxy @sse app:3000 {
+        flush_interval -1
+    }
+
+    reverse_proxy app:3000
+}
