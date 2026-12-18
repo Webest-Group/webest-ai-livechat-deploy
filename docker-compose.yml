@@ -76,6 +76,7 @@ services:
     command: --http-api-update --label-enable --cleanup
     environment:
       - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_TOKEN:-webest-watchtower-internal-token}
+      - DOCKER_API_VERSION=1.44
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
