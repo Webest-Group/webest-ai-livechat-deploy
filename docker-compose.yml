@@ -32,6 +32,10 @@ services:
       - LICENSE_SERVER_URL=${LICENSE_SERVER_URL:-https://webest-license-server.tool-marketing-ads.workers.dev}
       - LICENSE_PUBLIC_KEY=${LICENSE_PUBLIC_KEY:-MCowBQYDK2VwAyEAsPcFnDYS8oZT6EBazwaPbDY2mIowk4iNe+oTuMysleg=}
       - CHAT_UPLOAD_RETENTION_DAYS=${CHAT_UPLOAD_RETENTION_DAYS:-60}
+      - WATCHTOWER_URL=http://watchtower:8080
+      - WATCHTOWER_TOKEN=${WATCHTOWER_TOKEN:-webest-watchtower-internal-token}
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
     volumes:
       - ./data/uploads:/app/data/uploads
       - ./data/license:/app/data/license
@@ -62,6 +66,18 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - livechat_net
+
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: webest-livechat-updater
+    restart: unless-stopped
+    command: --http-api-update --label-enable --cleanup
+    environment:
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_TOKEN:-webest-watchtower-internal-token}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - livechat_net
 
